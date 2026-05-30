@@ -7,7 +7,7 @@ and turn into a guion. Rows without a reference are reported separately so they
 are never silently dropped.
 
 Usage:
-  uv run parse_plan.py "Ideas Bernardo Reto.csv"            # prints JSON
+  uv run parse_plan.py "plan de contenido.csv"             # prints JSON
   uv run parse_plan.py plan.csv --out rows.json
   uv run parse_plan.py plan.csv --reference-col Referencia  # override column name
 
