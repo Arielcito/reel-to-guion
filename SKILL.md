@@ -111,6 +111,41 @@ separates beats. Inline `**bold**` is honored if you want to preserve emphasis
 the original used (a lead word, a number). The script puts each guion on its own
 page and renders the labels in bold with the URL as a hyperlink.
 
+### 5. Also create it in Google Drive (when a Drive MCP is connected)
+
+The `.docx` from step 4 is always the formatted master. **On top of that**, if
+this session has a Google Drive MCP — i.e. a `create_file` tool from a Drive
+server is available (commonly `mcp__claude_ai_Google_Drive__create_file`, or any
+`mcp__…Google_Drive…__create_file`) — create the guion directly in the user's
+Drive as a native Google Doc. If no such tool exists, skip this silently and just
+deliver the `.docx`.
+
+Get the plain-text rendering and upload it as `text/plain` — Drive auto-converts
+`text/plain` into a native Google Doc:
+
+```bash
+uv run scripts/build_docx.py --in work/guiones.json --out "Guiones.docx" --text-out work/guiones.txt
+```
+
+Then call the Drive `create_file` tool with:
+- `title`: a clear name, e.g. the tanda or the single guion's idea.
+- `contentMimeType`: `text/plain`  (this is what triggers the conversion to a Doc)
+- `textContent`: the contents of `work/guiones.txt`
+- `parentId` (optional): if the user names a target folder, find its id with the
+  Drive `search_files` tool (`title contains 'Folder name' and mimeType contains 'folder'`)
+  and pass it. Otherwise it lands in My Drive root.
+
+Report the Doc link back: `https://docs.google.com/document/d/<id>/edit`.
+
+**Why text/plain, and the tradeoff:** uploading the `.docx` bytes would keep the
+bold labels, but Drive's `create_file` only auto-converts `text/plain`→Doc and
+`text/csv`→Sheet (HTML and docx are stored as files, not converted), and inlining
+a base64 docx is impractical for batches. So the Google Doc preserves everything
+that matters — the labels, the URL (Docs auto-links it), and one sentence per
+line — but **not** the bold styling. That's why the local `.docx` stays the
+formatted master; if the user wants the bold version in Drive, they can drag the
+`.docx` into Drive and it converts to a formatted Doc.
+
 ## The adaptation rules (read this)
 
 The reference reels already work — they have a hook, an order, a payoff. The

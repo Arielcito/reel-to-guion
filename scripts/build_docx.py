@@ -99,10 +99,39 @@ def render_guion(doc, g):
             add_markup(para, line)
 
 
+def guion_text(g):
+    """Plain-text rendering of one guion (labels + body), bold markup stripped.
+
+    Used for the Google Drive path: Drive converts text/plain into a native
+    Google Doc, so we hand it clean text. Bold is dropped (text/plain can't
+    carry it) but structure, labels and one-sentence-per-line are preserved.
+    """
+    def plain(s):
+        return (s or "").replace("**", "")
+
+    lines = [
+        f"IDEA : {plain(g.get('idea', ''))}",
+        "REFERENCIA :",
+        (g.get("referencia") or "").strip(),
+        "",
+        f"FORMATO : {plain(g.get('formato', ''))}",
+        "",
+        f"LUGAR : {plain(g.get('lugar', ''))}",
+        f"MATERIAL : {plain(g.get('material', ''))}",
+        "",
+        plain(g.get("guion", "")),
+    ]
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="infile", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--text-out",
+        help="Also write a plain-text rendering here (for the Google Drive path).",
+    )
     args = ap.parse_args()
 
     with open(args.infile, encoding="utf-8") as fh:
@@ -118,6 +147,13 @@ def main():
         render_guion(doc, g)
     doc.save(args.out)
     print(f"Wrote {len(guiones)} guion(es) to {args.out}")
+
+    if args.text_out:
+        sep = "\n\n──────────────────────────────\n\n"
+        text = sep.join(guion_text(g) for g in guiones)
+        with open(args.text_out, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(f"Wrote plain-text rendering to {args.text_out}")
 
 
 if __name__ == "__main__":

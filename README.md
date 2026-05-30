@@ -54,6 +54,16 @@ La regla central está en `SKILL.md`: **no reescribir**. Se conserva hook,
 estructura, orden, conteo de listas, ejemplos y números; solo se cambia la
 identidad/CTA del creador original, regionalismos puntuales y muletillas.
 
+## Google Drive (opcional)
+
+Si tenés un **MCP de Google Drive conectado** en tu sesión de Claude, la skill
+además crea el guion directamente en tu Drive como Google Doc nativo (vos pedís
+la carpeta destino, o cae en Mi unidad). El `.docx` local sigue siendo el master
+con formato; el Doc de Drive conserva el contenido, las etiquetas y una frase por
+línea, pero no el **negrita** (limitación de la conversión `text/plain`→Doc de
+Drive). Si querés el formato completo en Drive, arrastrá el `.docx` y Drive lo
+convierte a Doc con negritas.
+
 ## Notas
 
 - La mayoría de los reels públicos bajan sin login. Si alguno cae en un muro de
