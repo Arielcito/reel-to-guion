@@ -1,0 +1,49 @@
+{
+  "skill_name": "reel-to-guion",
+  "evals": [
+    {
+      "id": 0,
+      "name": "batch-csv",
+      "prompt": "Te paso el CSV de la tanda del cliente: evals/files/example_plan.csv . Para cada fila que tenga un reel en la columna Referencia, transcribí el reel y armame el guion. El formato es: IDEA, REFERENCIA, FORMATO, LUGAR, MATERIAL y después el guion con cada frase en una línea. Importante: el guion tiene que ser el MISMO mensaje del reel, misma estructura y conceptos, solo adaptado un poco al cliente (cierra con 'Si quieres comunicar mejor, sígueme aquí'). No me lo reescribas. Dame un solo .docx con todos los guiones.",
+      "expected_output": "A single .docx with one guion per reel-bearing row (2 guiones), each with IDEA/REFERENCIA/FORMATO/LUGAR/MATERIAL labels and a body that closely matches the reel transcript (same structure/concepts), one sentence per line, with the client's CTA. The no-reel row reported as skipped, not invented.",
+      "files": ["files/example_plan.csv"],
+      "assertions": [
+        "Output is a single .docx file (not multiple files or another format)",
+        "The .docx contains exactly 2 guiones — one per reel-bearing row",
+        "Both reel URLs (DTeUltrF3al and DUJFMryAre3) appear in the document",
+        "Guion 1 preserves the reel's concepts in order: el nombre / presupuesto→propuesta / descuento→oferta exclusiva",
+        "The no-reel row is NOT fabricated into a guion (skipped/reported)",
+        "Guion bodies are one sentence per line, not a single paragraph",
+        "At least one guion closes with the client's CTA (contains 'sígueme aquí')"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "single-reel",
+      "prompt": "Transcribí este reel y pasámelo a guion para mi cliente: https://www.instagram.com/luistopete.oficial/reel/DTeUltrF3al/ — mismo mensaje, adaptación mínima, una frase por línea. El cliente cierra siempre con 'Si quieres comunicar mejor, sígueme aquí'. Dame un .docx con el formato de guion (IDEA, REFERENCIA, FORMATO, LUGAR, MATERIAL y el guion).",
+      "expected_output": "A .docx with one guion whose body is the transcript of the reel (about: 'Nunca digas oye/amigo/jefe... di el nombre... el presupuesto vs la propuesta... descuento vs oferta exclusiva'), same order and concepts, one sentence per line, lightly adapted with the client's CTA. No invented points.",
+      "files": [],
+      "assertions": [
+        "Output is a .docx with all guion labels present (IDEA, REFERENCIA, FORMATO, LUGAR, MATERIAL)",
+        "Body covers the transcript's points in order: nombre de la persona / presupuesto vs propuesta / descuento vs oferta exclusiva / palabras débiles",
+        "Body is one sentence per line",
+        "No points invented beyond the transcript — same message, minimally adapted",
+        "Closing adapted to the client's CTA (contains 'sígueme aquí')"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "list-fidelity",
+      "prompt": "Pasá este reel a guion para mi cliente sin cambiarme la estructura ni los conceptos — es una lista larga de reglas, respetá TODAS las reglas y su orden tal cual, no me las resumas ni fusiones: https://www.instagram.com/reel/DW4fUebCHc0/?igsh=MWVyejdpbzVqaTQweA== . Quiero el .docx con el formato de guion.",
+      "expected_output": "A .docx guion that preserves essentially every rule from the ~28-item 'no...' list in the same order, one rule per line, only lightly adapted. The reel has no spoken CTA, so the guion must NOT invent one. The failure mode to catch is the model summarizing/merging the list into a handful of rules.",
+      "files": [],
+      "assertions": [
+        "Output is a .docx in guion format (IDEA/REFERENCIA/FORMATO/LUGAR/MATERIAL + body)",
+        "Preserves essentially all of the ~28 'no...' rules from the reel (count not collapsed to a handful)",
+        "Rules kept in the same order as the reel, not reordered",
+        "Specific rules preserved (e.g. 'no descanses los domingos', 'no comas comida chatarra', 'no vivas por encima de tus posibilidades', relación con dios)",
+        "One rule per line; the list is not paraphrased into a summary, and no CTA is invented"
+      ]
+    }
+  ]
+}

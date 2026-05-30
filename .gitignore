@@ -1,0 +1,15 @@
+# Secrets — never commit the real key. Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+
+__pycache__/
+*.pyc
+work/
+*.tmp
+*.mp3
+*.aiff
+*.mp4
+*.mov
+*.m4a
+*.wav
