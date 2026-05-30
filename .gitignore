@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Client registry holds client names/CTAs — keep it local. Only the example ships.
+clients.json
+
 __pycache__/
 *.pyc
 work/

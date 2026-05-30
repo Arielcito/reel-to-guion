@@ -1,0 +1,10 @@
+{
+  "clients": [
+    {
+      "name": "Ejemplo Cliente",
+      "aliases": ["ejemplo", "cliente x"],
+      "cta": "Si te sirvió, seguime para más. Soy <Nombre>.",
+      "notes": "Tono y audiencia del cliente en una línea. Guía SOLO elecciones de palabra y el CTA — nunca para reestructurar, resumir ni expandir el guion."
+    }
+  ]
+}

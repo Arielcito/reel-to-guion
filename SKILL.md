@@ -3,14 +3,16 @@ name: reel-to-guion
 description: >-
   Transcribe reference videos (Instagram reels, TikToks, YouTube, or local media
   files) with Deepgram and turn them into ready-to-shoot guiones (scripts) for a
-  client, preserving the original message, structure, and concepts while adapting
-  only lightly to the client's voice. Use this whenever the user has a content
-  plan / "tanda" of reels or a CSV/sheet of ideas with reference URLs and wants
-  guiones out, or asks to "transcribir un reel", "pasar un reel a guion", "armar
-  los guiones de la tanda", "transcribir el video y volcarlo en el formato",
-  process an "Ideas <persona>.csv", or adapt a transcript to a client's voice
-  without rewriting it. Trigger it even if the user only says "transcribe this
-  video and put it in the guion format" — that is exactly this skill.
+  client — transcribing literally and adapting only minimally to the client's
+  context and CTA, never rewriting. The usual call is two inputs: a Google Sheet
+  (or CSV) of ideas + which client it is for. Use this whenever the user has a
+  content plan / "tanda" of reels and wants guiones out, gives an "Ideas
+  <persona>" sheet/CSV plus a client name, or asks to "transcribir un reel",
+  "pasar un reel a guion", "armar los guiones de la tanda / del sheet",
+  "transcribir el video y volcarlo en el formato", or adapt a transcript to a
+  client's voice without rewriting it. Trigger it even if the user only says
+  "transcribe this video and put it in the guion format" — that is exactly this
+  skill.
 ---
 
 # Reel → Guion
@@ -20,44 +22,81 @@ format the client expects. The reference reels usually come from *other*
 creators; the job is to repurpose proven content into the client's voice
 **without distorting it**.
 
-The pipeline is: **read the plan → transcribe each reel → adapt minimally →
-render one .docx**. Three bundled scripts do the deterministic work; you do the
-one part that needs judgment — the adaptation.
+The usual request is **two inputs**: a **Google Sheet (or CSV) of ideas** and
+**which client** it is for. From those, run the whole thing end to end:
 
-## Inputs this skill accepts
+> **resolve the client → read the plan → transcribe each reel literally → adapt
+> minimally + apply the client's CTA → render one .docx (+ a Google Doc if a
+> Drive MCP is connected).**
 
-- A **content-plan CSV** (exported from Google Sheets) with one idea per row and
-  a `Referencia` column holding reel URLs. This is the common "tanda" case.
-- A **single reel URL** (Instagram / TikTok / YouTube) with no CSV.
-- A **local media file** (`.mp4`, `.mov`, `.mp3`, ...).
+Bundled scripts do the deterministic work; you do the one part that needs
+judgment — the minimal adaptation.
 
-Default scope for a CSV: **only rows that have a reel URL in `Referencia`.**
+## Inputs
+
+- **Plan** (the ideas): a **Google Sheet URL** (read it via the Drive MCP — see
+  step 2), a **local CSV** exported from Sheets, a **single reel URL**, or a
+  **local media file** (`.mp4`, `.mov`, `.mp3`, …). A plan has one idea per row
+  and a `Referencia` column with reel URLs (usually from *other* creators).
+- **Client**: the client's name, e.g. "Ejemplo Cliente". Resolved to a CTA +
+  context notes from the local `clients.json` — see step 1.
+
+Default scope for a plan: **only rows that have a reel URL in `Referencia`.**
 Rows without one are reported as skipped — never silently dropped.
 
 ## Setup (once)
 
 Scripts run with `uv run`, which resolves dependencies automatically — no manual
-`pip install`. `yt-dlp` and `ffmpeg` must be on PATH (they are on this machine).
-The Deepgram key is read from `DEEPGRAM_API_KEY` (env var), falling back to the
-skill's local `.env`. All commands below assume you `cd` into the skill dir or
-use absolute paths to `scripts/`.
+`pip install`. `yt-dlp` and `ffmpeg` must be on PATH. The Deepgram key is read
+from `DEEPGRAM_API_KEY` (env var), falling back to the skill's local `.env`.
+Clients live in a local `clients.json` (copy `clients.example.json` and fill it
+in) — gitignored, so client names/CTAs stay off the repo. All commands assume you
+`cd` into the skill dir or use absolute paths to `scripts/`.
 
 ## Workflow
 
-### 1. Parse the plan (CSV case)
+### 1. Resolve the client (CTA + context)
 
 ```bash
-uv run scripts/parse_plan.py "~/Downloads/plan de contenido.csv" --out work/rows.json
+uv run scripts/get_client.py "Ejemplo Cliente"
 ```
 
-This returns `with_reference` (the rows to process: `idea`, `formato`,
-`referencia`, `lugar`, `material`) and `skipped`. Tell the user how many of each
-up front, e.g. *"32 filas con reel, 19 sin reel (las salto)."* If the plan is
-large, confirm scope before transcribing dozens of videos.
+Returns the client's `cta` and `notes`. You'll apply the `cta` as the guion's
+sign-off and use `notes` only as light guidance for word choice (see the
+adaptation rules). If `clients.json` is missing or the name doesn't match, the
+script lists what's available — ask the user for the client's CTA rather than
+inventing one. For a one-off where the user gives the CTA inline, skip this step.
 
-For a single reel or local file, skip this step.
+### 2. Get the plan as rows
 
-### 2. Transcribe each reel
+**Google Sheet URL (the common case)** — read it through the Drive MCP and parse:
+
+1. Pull the spreadsheet id from the URL
+   (`https://docs.google.com/spreadsheets/d/<ID>/edit…`).
+2. Call the Drive `download_file_content` tool with that `fileId` and
+   `exportMimeType: "text/csv"`. It returns base64 of the sheet's first tab as CSV.
+3. Decode it to a file, then parse:
+   ```bash
+   # write the base64 from the tool result to work/plan.b64, then:
+   base64 -d work/plan.b64 > work/plan.csv
+   uv run scripts/parse_plan.py work/plan.csv --out work/rows.json
+   ```
+   (If the ideas live on a non-first tab, ask the user which tab / for a CSV export.)
+
+**Local CSV** — skip the download and parse it directly:
+```bash
+uv run scripts/parse_plan.py "/path/to/plan.csv" --out work/rows.json
+```
+
+`parse_plan.py` returns `with_reference` (rows to process: `idea`, `formato`,
+`referencia`, `lugar`, `material`) and `skipped`. Report both counts up front,
+e.g. *"32 filas con reel, 19 sin reel (las salto)."* If the plan is large,
+confirm scope before transcribing dozens of videos.
+
+For a single reel URL or local media file, skip this step and go straight to
+transcription.
+
+### 3. Transcribe each reel (literal)
 
 ```bash
 uv run scripts/transcribe.py --url "https://www.instagram.com/reel/XXXX/" --out work/t1.json
@@ -78,13 +117,16 @@ uv run scripts/transcribe.py --url "..." --cookies-from-browser chrome --out wor
 Process reels one at a time so a single bad URL doesn't sink the batch. Keep a
 running list of any that failed and report them at the end.
 
-### 3. Adapt each transcript to the client — minimally
+### 4. Adapt each transcript — minimally
 
-**This is the whole point of the skill, and the step people get wrong.** Read
-the adaptation rules below carefully. The output of this step is, per guion, a
+**This is the whole point of the skill, and the step people get wrong.** Start
+from the literal transcript and change as little as possible. Apply the client's
+`cta` (from step 1) as the sign-off — but only if the reel actually had a closer.
+Let the client's `notes` guide word choice only, never structure. Read the
+adaptation rules below carefully. The output of this step is, per guion, a
 `guion` string with **one sentence per line**.
 
-### 4. Render the .docx
+### 5. Render the .docx
 
 Assemble a JSON array (or `{"guiones": [...]}`) with one object per guion, then:
 
@@ -111,9 +153,9 @@ separates beats. Inline `**bold**` is honored if you want to preserve emphasis
 the original used (a lead word, a number). The script puts each guion on its own
 page and renders the labels in bold with the URL as a hyperlink.
 
-### 5. Also create it in Google Drive (when a Drive MCP is connected)
+### 6. Also create it in Google Drive (when a Drive MCP is connected)
 
-The `.docx` from step 4 is always the formatted master. **On top of that**, if
+The `.docx` from step 5 is always the formatted master. **On top of that**, if
 this session has a Google Drive MCP — i.e. a `create_file` tool from a Drive
 server is available (commonly `mcp__claude_ai_Google_Drive__create_file`, or any
 `mcp__…Google_Drive…__create_file`) — create the guion directly in the user's
