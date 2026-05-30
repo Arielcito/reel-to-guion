@@ -47,7 +47,7 @@ use absolute paths to `scripts/`.
 ### 1. Parse the plan (CSV case)
 
 ```bash
-uv run scripts/parse_plan.py "/path/to/Ideas Bernardo Reto.csv" --out work/rows.json
+uv run scripts/parse_plan.py "~/Downloads/plan de contenido.csv" --out work/rows.json
 ```
 
 This returns `with_reference` (the rows to process: `idea`, `formato`,
